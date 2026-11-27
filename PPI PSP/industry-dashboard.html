@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Industry Collaboration Dashboard — Politeknik Seberang Perai</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; background: #f1f5f9; color: #1e293b; font-size: 14px; }
+
+  /* ── Header ── */
+  .header { background: #1e3a5f; color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 16px; }
+  .header-logo { background: #fff; color: #1e3a5f; font-weight: 900; font-size: 16px; border-radius: 8px; padding: 7px 11px; letter-spacing: 1px; white-space: nowrap; }
+  .header-text h1 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+  .header-text p  { font-size: 12px; opacity: 0.75; margin-top: 3px; }
+  .header-badge { margin-left: auto; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 20px; padding: 4px 14px; font-size: 11px; white-space: nowrap; }
+
+  /* ── Tab Navigation ── */
+  .tab-nav { background: #fff; border-bottom: 2px solid #e2e8f0; display: flex; overflow-x: auto; padding: 0 20px; gap: 0; }
+  .tab-btn { padding: 13px 18px; font-size: 13px; font-weight: 600; color: #64748b; background: none; border: none; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; transition: color 0.2s, border-color 0.2s; margin-bottom: -2px; }
+  .tab-btn:hover { color: #1e3a5f; }
+  .tab-btn.active { color: #1e3a5f; border-bottom-color: #1e3a5f; }
+
+  /* ── Page wrapper ── */
+  .page { max-width: 1400px; margin: 0 auto; padding: 20px 16px 48px; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Section title ── */
+  .section-title { font-size: 15px; font-weight: 700; color: #1e3a5f; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+  .section-sub { font-size: 12px; color: #64748b; font-weight: 400; margin-left: 8px; }
+
+  /* ── KPI Cards ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+  .kpi-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px 14px; text-align: center; border-top: 4px solid #94a3b8; }
+  .kpi-card.c1 { border-top-color: #1e3a5f; }
+  .kpi-card.c2 { border-top-color: #7c3aed; }
+  .kpi-card.c3 { border-top-color: #059669; }
+  .kpi-card.c4 { border-top-color: #d97706; }
+  .kpi-card.c5 { border-top-color: #db2777; }
+  .kpi-label { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-label-en { font-size: 10px; color: #94a3b8; font-weight: 400; margin-top: 1px; }
+  .kpi-value { font-size: 30px; font-weight: 800; margin: 6px 0 2px; }
+  .kpi-card.c1 .kpi-value { color: #1e3a5f; }
+  .kpi-card.c2 .kpi-value { color: #7c3aed; }
+  .kpi-card.c3 .kpi-value { color: #059669; }
+  .kpi-card.c4 .kpi-value { color: #d97706; }
+  .kpi-card.c5 .kpi-value { color: #db2777; }
+  .kpi-sub { font-size: 11px; color: #94a3b8; }
+
+  /* ── Chart cards ── */
+  .charts-row { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 20px; }
+  .charts-row-full { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .chart-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; }
+  .chart-card h2 { font-size: 13px; font-weight: 700; color: #1e3a5f; margin-bottom: 14px; }
+  .chart-card h2 span { font-size: 11px; color: #94a3b8; font-weight: 400; margin-left: 6px; }
+  .donut-wrap { max-width: 260px; margin: 0 auto; }
+  .bar-wrap { height: 230px; }
+  .line-wrap { height: 260px; }
+
+  /* ── Filter bar ── */
+  .filter-bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .filter-bar label { font-size: 12px; font-weight: 700; color: #475569; }
+  .filter-bar select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 10px; font-size: 13px; color: #1e293b; background: #f8fafc; cursor: pointer; }
+  .filter-bar select:focus { outline: 2px solid #1e3a5f; outline-offset: 1px; }
+  .btn-reset { margin-left: auto; background: #e2e8f0; border: none; border-radius: 6px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: #475569; cursor: pointer; }
+  .btn-reset:hover { background: #cbd5e1; }
+
+  /* ── Tables ── */
+  .table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; overflow-x: auto; margin-bottom: 20px; }
+  .table-card h2 { font-size: 13px; font-weight: 700; color: #1e3a5f; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; min-width: 700px; }
+  thead th { background: #f0f4f9; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #475569; padding: 9px 10px; text-align: left; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.1s; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 9px 10px; font-size: 13px; vertical-align: middle; }
+  .empty-row td { text-align: center; padding: 28px; color: #94a3b8; font-style: italic; }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .badge-aktif    { background: #dcfce7; color: #15803d; }
+  .badge-tamat    { background: #fee2e2; color: #b91c1c; }
+  .badge-proses   { background: #fef3c7; color: #b45309; }
+  .badge-selesai  { background: #dbeafe; color: #1d4ed8; }
+  .badge-berjalan { background: #dcfce7; color: #15803d; }
+  .badge-fyp      { background: #ede9fe; color: #6d28d9; }
+  .badge-latihan  { background: #fef3c7; color: #b45309; }
+  .badge-kurikulum{ background: #dbeafe; color: #1d4ed8; }
+  .badge-rd       { background: #fce7f3; color: #9d174d; }
+
+  /* ── Responsive ── */
+  @media (max-width: 1000px) {
+    .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .charts-row-full { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .kpi-grid-3 { grid-template-columns: 1fr; }
+    .header-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     HEADER
+══════════════════════════════════════════ -->
+<div class="header">
+  <div class="header-logo">PSP</div>
+  <div class="header-text">
+    <h1>Papan Pemuka Kolaborasi Industri<br><small style="font-size:12px;opacity:0.8">Industry Collaboration Dashboard</small></h1>
+    <p>Politeknik Seberang Perai &nbsp;|&nbsp; CISEC &amp; Pengurusan &nbsp;|&nbsp; Tahun 2026</p>
+  </div>
+  <div class="header-badge">📅 Kemaskini: Nov 2026</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB NAVIGATION
+══════════════════════════════════════════ -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('kpi', this)">📊 KPI Ringkasan</button>
+  <button class="tab-btn" onclick="switchTab('mou', this)">🤝 Syarikat &amp; MoU</button>
+  <button class="tab-btn" onclick="switchTab('pelajar', this)">🎓 Penempatan Pelajar</button>
+  <button class="tab-btn" onclick="switchTab('projek', this)">🔧 Projek Kolaborasi</button>
+  <button class="tab-btn" onclick="switchTab('trend', this)">📈 Laporan Trend</button>
+</div>
+
+<div class="page">
+
+<!-- ══════════════════════════════════════════
+     TAB 1 — KPI RINGKASAN
+══════════════════════════════════════════ -->
+<div id="tab-kpi" class="tab-content active">
+  <div class="section-title">📊 KPI Ringkasan Kolaborasi Industri <span class="section-sub">Industry Collaboration KPI Summary</span></div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card c1">
+      <div class="kpi-label">MoU Aktif</div>
+      <div class="kpi-label-en">Active MoU</div>
+      <div class="kpi-value" id="k-mou">9</div>
+      <div class="kpi-sub">daripada 10 MoU</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-label">Syarikat Rakan</div>
+      <div class="kpi-label-en">Partner Companies</div>
+      <div class="kpi-value" id="k-syarikat">10</div>
+      <div class="kpi-sub">pelbagai sektor</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-label">Pelajar LI Semasa</div>
+      <div class="kpi-label-en">Current LI Students</div>
+      <div class="kpi-value" id="k-pelajar">38</div>
+      <div class="kpi-sub">sedang berjalan</div>
+    </div>
+    <div class="kpi-card c4">
+      <div class="kpi-label">Projek Aktif</div>
+      <div class="kpi-label-en">Active Projects</div>
+      <div class="kpi-value" id="k-projek">6</div>
+      <div class="kpi-sub">R&amp;D &amp; FYP</div>
+    </div>
+    <div class="kpi-card c5">
+      <div class="kpi-label">Ceramah Industri</div>
+      <div class="kpi-label-en">Industry Talks</div>
+      <div class="kpi-value" id="k-ceramah">12</div>
+      <div class="kpi-sub">sesi tahun 2026</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <h2>🥧 Status MoU <span>MoU Status Distribution</span></h2>
+      <div class="donut-wrap"><canvas id="donutMoU"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h2>📊 Bilangan Pelajar LI Mengikut Syarikat <span>LI Students by Company (2026)</span></h2>
+      <div class="bar-wrap"><canvas id="barSyarikat"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 2 — SYARIKAT & MoU
+══════════════════════════════════════════ -->
+<div id="tab-mou" class="tab-content">
+  <div class="section-title">🤝 Syarikat Rakan &amp; MoU <span class="section-sub">Partner Companies & Memorandum of Understanding</span></div>
+
+  <div class="filter-bar">
+    <label>Status MoU:</label>
+    <select id="filterMouStatus" onchange="renderMouTable()">
+      <option value="Semua">Semua / All</option>
+      <option value="Aktif">✅ Aktif</option>
+      <option value="Tamat">❌ Tamat</option>
+      <option value="Dalam Proses">⏳ Dalam Proses</option>
+    </select>
+    <label>Sektor:</label>
+    <select id="filterMouSektor" onchange="renderMouTable()">
+      <option value="Semua">Semua / All Sectors</option>
+      <option value="ICT">ICT / Teknologi</option>
+      <option value="Elektronik">Elektronik</option>
+      <option value="Automotif">Automotif</option>
+      <option value="Siber">Keselamatan Siber</option>
+      <option value="Lain">Lain-lain</option>
+    </select>
+    <button class="btn-reset" onclick="resetMou()">🔄 Set Semula</button>
+  </div>
+
+  <div class="table-card">
+    <h2>📋 Senarai MoU (Memorandum of Understanding)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>No. MoU</th>
+          <th>Syarikat / Company</th>
+          <th>Sektor / Sector</th>
+          <th>Tarikh Tandatangan</th>
+          <th>Tarikh Tamat / Expiry</th>
+          <th>Skop Kolaborasi / Scope</th>
+          <th>Status</th>
+          <th>Penyelaras PSP</th>
+        </tr>
+      </thead>
+      <tbody id="mouTable"></tbody>
+    </table>
+  </div>
+
+  <div class="table-card">
+    <h2>🏭 Profil Syarikat Rakan (Partner Company Profiles)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nama Syarikat / Company Name</th>
+          <th>Sektor / Sector</th>
+          <th>Lokasi / Location</th>
+          <th>No. Tel</th>
+          <th>Status MoU</th>
+        </tr>
+      </thead>
+      <tbody id="syarikatTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 3 — PENEMPATAN PELAJAR
+══════════════════════════════════════════ -->
+<div id="tab-pelajar" class="tab-content">
+  <div class="section-title">🎓 Penempatan Pelajar LI / Praktikal <span class="section-sub">Student Industrial Training Placement</span></div>
+
+  <div class="kpi-grid-3">
+    <div class="kpi-card c1">
+      <div class="kpi-label">Jumlah Pelajar LI</div>
+      <div class="kpi-label-en">Total LI Students</div>
+      <div class="kpi-value" id="kp-total">—</div>
+      <div class="kpi-sub">semua tahun</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-label">Sedang Berjalan</div>
+      <div class="kpi-label-en">Currently Ongoing</div>
+      <div class="kpi-value" id="kp-berjalan">—</div>
+      <div class="kpi-sub">pelajar aktif</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-label">Selesai</div>
+      <div class="kpi-label-en">Completed</div>
+      <div class="kpi-value" id="kp-selesai">—</div>
+      <div class="kpi-sub">telah tamat</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <label>Program:</label>
+    <select id="filterPelajarProgram" onchange="renderPelajarTable()">
+      <option value="Semua">Semua / All Programs</option>
+      <option value="DKE">Diploma Kej. Elektronik (DKE)</option>
+      <option value="DTM">Diploma Teknologi Maklumat (DTM)</option>
+      <option value="DKS">Diploma Keselamatan Siber (DKS)</option>
+      <option value="DKA">Diploma Kej. Automotif (DKA)</option>
+    </select>
+    <label>Status:</label>
+    <select id="filterPelajarStatus" onchange="renderPelajarTable()">
+      <option value="Semua">Semua / All Status</option>
+      <option value="Sedang Berjalan">🟢 Sedang Berjalan</option>
+      <option value="Selesai">🔵 Selesai</option>
+    </select>
+    <button class="btn-reset" onclick="resetPelajar()">🔄 Set Semula</button>
+  </div>
+
+  <div class="table-card">
+    <h2>📋 Rekod Penempatan Pelajar (Student Placement Records)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>ID Pelajar</th>
+          <th>Nama Pelajar / Student Name</th>
+          <th>Program</th>
+          <th>Sem</th>
+          <th>Syarikat Penempatan / Company</th>
+          <th>Tarikh Mula</th>
+          <th>Tarikh Tamat</th>
+          <th>Status</th>
+          <th>Pensyarah Penyelia / Supervisor</th>
+        </tr>
+      </thead>
+      <tbody id="pelajarTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 4 — PROJEK KOLABORASI
+══════════════════════════════════════════ -->
+<div id="tab-projek" class="tab-content">
+  <div class="section-title">🔧 Projek Kolaborasi Industri <span class="section-sub">Industry Collaboration Projects</span></div>
+
+  <div class="kpi-grid-3">
+    <div class="kpi-card c4">
+      <div class="kpi-label">Jumlah Projek</div>
+      <div class="kpi-label-en">Total Projects</div>
+      <div class="kpi-value" id="kproj-total">—</div>
+      <div class="kpi-sub">semua kategori</div>
+    </div>
+    <div class="kpi-card c3">
+      <div class="kpi-label">Projek Aktif</div>
+      <div class="kpi-label-en">Active Projects</div>
+      <div class="kpi-value" id="kproj-aktif">—</div>
+      <div class="kpi-sub">sedang berjalan</div>
+    </div>
+    <div class="kpi-card c2">
+      <div class="kpi-label">Projek Selesai</div>
+      <div class="kpi-label-en">Completed Projects</div>
+      <div class="kpi-value" id="kproj-selesai">—</div>
+      <div class="kpi-sub">telah tamat</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <label>Kategori / Category:</label>
+    <select id="filterProjekKategori" onchange="renderProjekTable()">
+      <option value="Semua">Semua / All Categories</option>
+      <option value="FYP/R&D">🔬 FYP &amp; R&amp;D</option>
+      <option value="Latihan">📚 Latihan / Training</option>
+      <option value="Kurikulum">🎓 Kurikulum</option>
+    </select>
+    <label>Status:</label>
+    <select id="filterProjekStatus" onchange="renderProjekTable()">
+      <option value="Semua">Semua / All Status</option>
+      <option value="Sedang Berjalan">🟢 Sedang Berjalan</option>
+      <option value="Selesai">🔵 Selesai</option>
+    </select>
+    <button class="btn-reset" onclick="resetProjek()">🔄 Set Semula</button>
+  </div>
+
+  <div class="table-card">
+    <h2>📋 Senarai Projek Kolaborasi (Collaboration Project List)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Nama Projek / Project Name</th>
+          <th>Syarikat / Company</th>
+          <th>Pensyarah Terlibat</th>
+          <th>Pelajar / Students</th>
+          <th>Tarikh Mula</th>
+          <th>Kategori / Category</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="projekTable"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     TAB 5 — LAPORAN TREND
+══════════════════════════════════════════ -->
+<div id="tab-trend" class="tab-content">
+  <div class="section-title">📈 Laporan Trend Kolaborasi <span class="section-sub">Collaboration Trend Report 2022–2026</span></div>
+
+  <div class="charts-row">
+    <div class="chart-card">
+      <h2>📊 Pecahan Sektor Syarikat <span>Company Sector Breakdown</span></h2>
+      <div class="donut-wrap"><canvas id="donutSektor"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h2>📈 Trend KPI Tahunan <span>Annual KPI Trend 2022–2026</span></h2>
+      <div class="line-wrap"><canvas id="lineKpi"></canvas></div>
+    </div>
+  </div>
+
+  <div class="charts-row-full">
+    <div class="chart-card">
+      <h2>📊 MoU Aktif &amp; Pelajar LI Mengikut Tahun <span>MoU Active & LI Students by Year</span></h2>
+      <div class="bar-wrap"><canvas id="barTahunan"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h2>🏆 Pensijilan Industri Pelajar <span>Student Industry Certifications by Year</span></h2>
+      <div class="bar-wrap"><canvas id="barSijil"></canvas></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT — DATA & LOGIC
+══════════════════════════════════════════ -->
+<script>
+/* ═══════════════════════════════════════════
+   DATA — SYARIKAT (edit di sini / edit here)
+═══════════════════════════════════════════ */
+const SYARIKAT = [
+  { id:"S001", nama:"Penang Skills Development Centre (PSDC)", sektor:"ICT", lokasi:"Bayan Lepas, Pulau Pinang", tel:"04-6410333", statusMou:"Aktif" },
+  { id:"S002", nama:"Intel Malaysia Sdn Bhd", sektor:"Elektronik", lokasi:"Bayan Lepas Free Industrial Zone", tel:"04-5882888", statusMou:"Aktif" },
+  { id:"S003", nama:"Bosch Automotive Sdn Bhd", sektor:"Automotif", lokasi:"Perai Industrial Estate", tel:"04-3991100", statusMou:"Aktif" },
+  { id:"S004", nama:"Unisem (M) Bhd", sektor:"Elektronik", lokasi:"Butterworth, Pulau Pinang", tel:"04-3511200", statusMou:"Aktif" },
+  { id:"S005", nama:"Jabil Circuit Sdn Bhd", sektor:"Elektronik", lokasi:"Bayan Lepas", tel:"04-6418888", statusMou:"Tamat" },
+  { id:"S006", nama:"CyberSecurity Malaysia", sektor:"Siber", lokasi:"Cawangan Pulau Pinang", tel:"03-89920400", statusMou:"Aktif" },
+  { id:"S007", nama:"Telekom Malaysia (TM)", sektor:"ICT", lokasi:"Butterworth", tel:"1300888123", statusMou:"Aktif" },
+  { id:"S008", nama:"Agilent Technologies", sektor:"Elektronik", lokasi:"Bayan Lepas", tel:"04-6872000", statusMou:"Dalam Proses" },
+  { id:"S009", nama:"Plexus Manufacturing Sdn Bhd", sektor:"Elektronik", lokasi:"Batu Kawan Industrial Park", tel:"04-5012000", statusMou:"Aktif" },
+  { id:"S010", nama:"MDEC (Malaysia Digital Economy Corp)", sektor:"ICT", lokasi:"Cawangan Pulau Pinang", tel:"03-83153000", statusMou:"Aktif" },
+];
+
+/* ═══════════════════════════════════════════
+   DATA — MoU (edit di sini / edit here)
+═══════════════════════════════════════════ */
+const MOU = [
+  { no:"MoU/PSP/2023/001", syarikat:"PSDC", sektor:"ICT", tarikh:"01/03/2023", tamat:"28/02/2026", skop:"Latihan, Pensijilan", status:"Aktif", penyelaras:"Dr. Faridah bt Hamid" },
+  { no:"MoU/PSP/2023/002", syarikat:"Intel Malaysia", sektor:"Elektronik", tarikh:"15/06/2023", tamat:"14/06/2026", skop:"LI Pelajar, Ceramah Industri", status:"Aktif", penyelaras:"En. Razif bin Osman" },
+  { no:"MoU/PSP/2024/003", syarikat:"Bosch Automotive", sektor:"Automotif", tarikh:"10/01/2024", tamat:"09/01/2027", skop:"LI Pelajar, Projek R&D", status:"Aktif", penyelaras:"Pn. Siti Hajar bt Zain" },
+  { no:"MoU/PSP/2024/004", syarikat:"Unisem (M) Bhd", sektor:"Elektronik", tarikh:"22/03/2024", tamat:"21/03/2027", skop:"LI Pelajar, Jemputan Pakar", status:"Aktif", penyelaras:"En. Kamarul bin Ahmad" },
+  { no:"MoU/PSP/2022/005", syarikat:"Jabil Circuit", sektor:"Elektronik", tarikh:"05/05/2022", tamat:"04/05/2025", skop:"LI Pelajar", status:"Tamat", penyelaras:"En. Razif bin Osman" },
+  { no:"MoU/PSP/2024/006", syarikat:"CyberSecurity Malaysia", sektor:"Siber", tarikh:"18/07/2024", tamat:"17/07/2027", skop:"Latihan Siber, CTF, Pensijilan", status:"Aktif", penyelaras:"Dr. Azwan bin Ismail" },
+  { no:"MoU/PSP/2023/007", syarikat:"Telekom Malaysia", sektor:"ICT", tarikh:"30/08/2023", tamat:"29/08/2026", skop:"LI, Infrastruktur Rangkaian", status:"Aktif", penyelaras:"Pn. Noraini bt Yusof" },
+  { no:"MoU/PSP/2025/008", syarikat:"Agilent Technologies", sektor:"Elektronik", tarikh:"12/02/2025", tamat:"11/02/2028", skop:"Peralatan Lab, LI Pelajar", status:"Dalam Proses", penyelaras:"En. Hafiz bin Rashid" },
+  { no:"MoU/PSP/2024/009", syarikat:"Plexus Manufacturing", sektor:"Elektronik", tarikh:"01/11/2024", tamat:"31/10/2027", skop:"LI Pelajar, Projek FYP", status:"Aktif", penyelaras:"Pn. Siti Hajar bt Zain" },
+  { no:"MoU/PSP/2024/010", syarikat:"MDEC", sektor:"ICT", tarikh:"20/09/2024", tamat:"19/09/2027", skop:"Digital Skills, Bootcamp", status:"Aktif", penyelaras:"Dr. Azwan bin Ismail" },
+];
+
+/* ═══════════════════════════════════════════
+   DATA — PELAJAR LI (edit di sini / edit here)
+═══════════════════════════════════════════ */
+const PELAJAR = [
+  { id:"PSP2024001", nama:"Ahmad Faris bin Zulkifli", program:"DKE", sem:5, syarikat:"Intel Malaysia", mula:"01/06/2025", tamat:"31/08/2025", status:"Selesai", penyelia:"En. Razif bin Osman" },
+  { id:"PSP2024002", nama:"Nurul Ain bt Mohd Noor", program:"DTM", sem:5, syarikat:"PSDC", mula:"01/06/2025", tamat:"31/08/2025", status:"Selesai", penyelia:"Dr. Faridah bt Hamid" },
+  { id:"PSP2024003", nama:"Muhammad Haziq bin Rosli", program:"DKS", sem:5, syarikat:"CyberSecurity Malaysia", mula:"01/06/2025", tamat:"31/08/2025", status:"Selesai", penyelia:"Dr. Azwan bin Ismail" },
+  { id:"PSP2025001", nama:"Siti Nabilah bt Zainal", program:"DKA", sem:5, syarikat:"Bosch Automotive", mula:"01/06/2026", tamat:"30/11/2026", status:"Sedang Berjalan", penyelia:"Pn. Siti Hajar bt Zain" },
+  { id:"PSP2025002", nama:"Khairul Anwar bin Jaafar", program:"DTM", sem:5, syarikat:"Telekom Malaysia", mula:"01/06/2026", tamat:"30/11/2026", status:"Sedang Berjalan", penyelia:"Pn. Noraini bt Yusof" },
+  { id:"PSP2025003", nama:"Fatin Syahira bt Abd Rahim", program:"DKS", sem:5, syarikat:"MDEC", mula:"01/06/2026", tamat:"30/11/2026", status:"Sedang Berjalan", penyelia:"Dr. Azwan bin Ismail" },
+  { id:"PSP2025004", nama:"Amirul Hakim bin Sulaiman", program:"DKE", sem:5, syarikat:"Unisem (M) Bhd", mula:"01/06/2026", tamat:"30/11/2026", status:"Sedang Berjalan", penyelia:"En. Kamarul bin Ahmad" },
+  { id:"PSP2025005", nama:"Nur Hidayah bt Idris", program:"DTM", sem:5, syarikat:"Plexus Manufacturing", mula:"01/06/2026", tamat:"30/11/2026", status:"Sedang Berjalan", penyelia:"Pn. Siti Hajar bt Zain" },
+];
+
+/* ═══════════════════════════════════════════
+   DATA — PROJEK (edit di sini / edit here)
+═══════════════════════════════════════════ */
+const PROJEK = [
+  { id:"PRJ001", nama:"Sistem Pemantauan Kualiti Automatik", syarikat:"Bosch Automotive", pensyarah:"Pn. Siti Hajar bt Zain", pelajar:3, mula:"Jan 2025", kategori:"FYP/R&D", status:"Selesai" },
+  { id:"PRJ002", nama:"Penetration Testing Lab Virtual", syarikat:"CyberSecurity Malaysia", pensyarah:"Dr. Azwan bin Ismail", pelajar:5, mula:"Mac 2025", kategori:"Latihan", status:"Selesai" },
+  { id:"PRJ003", nama:"Smart Campus Energy Monitor", syarikat:"Agilent Technologies", pensyarah:"En. Hafiz bin Rashid", pelajar:4, mula:"Jun 2025", kategori:"FYP/R&D", status:"Sedang Berjalan" },
+  { id:"PRJ004", nama:"Modul Latihan Rangkaian 5G", syarikat:"Telekom Malaysia", pensyarah:"Pn. Noraini bt Yusof", pelajar:6, mula:"Okt 2025", kategori:"Kurikulum", status:"Sedang Berjalan" },
+  { id:"PRJ005", nama:"Digital Skills Bootcamp 2026", syarikat:"MDEC", pensyarah:"Dr. Faridah bt Hamid", pelajar:20, mula:"Jan 2026", kategori:"Latihan", status:"Sedang Berjalan" },
+  { id:"PRJ006", nama:"IoT Assembly Line Simulator", syarikat:"Plexus Manufacturing", pensyarah:"En. Kamarul bin Ahmad", pelajar:4, mula:"Feb 2026", kategori:"FYP/R&D", status:"Sedang Berjalan" },
+];
+
+/* ═══════════════════════════════════════════
+   DATA — KPI TAHUNAN (edit di sini / edit here)
+═══════════════════════════════════════════ */
+const KPI_TAHUNAN = [
+  { tahun: 2022, mouAktif: 3, syarikat: 3, pelajarLI: 12, projek: 2, ceramah: 5, sijil: 8 },
+  { tahun: 2023, mouAktif: 6, syarikat: 6, pelajarLI: 28, projek: 3, ceramah: 10, sijil: 15 },
+  { tahun: 2024, mouAktif: 9, syarikat: 9, pelajarLI: 45, projek: 5, ceramah: 14, sijil: 22 },
+  { tahun: 2025, mouAktif: 9, syarikat: 10, pelajarLI: 52, projek: 6, ceramah: 18, sijil: 30 },
+  { tahun: 2026, mouAktif: 9, syarikat: 10, pelajarLI: 38, projek: 6, ceramah: 12, sijil: 19 },
+];
+
+/* ═══════════════════════════════════════════
+   CHART INSTANCES — store to destroy on re-render
+═══════════════════════════════════════════ */
+const charts = {};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+/* ═══════════════════════════════════════════
+   TAB SWITCHING
+═══════════════════════════════════════════ */
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+
+  if (tab === 'kpi')    { renderKpiCharts(); }
+  if (tab === 'mou')    { renderMouTable(); renderSyarikatTable(); }
+  if (tab === 'pelajar'){ renderPelajarTable(); }
+  if (tab === 'projek') { renderProjekTable(); }
+  if (tab === 'trend')  { renderTrendCharts(); }
+}
+
+/* ═══════════════════════════════════════════
+   TAB 1 — KPI CHARTS
+═══════════════════════════════════════════ */
+function renderKpiCharts() {
+  // Donut — MoU Status
+  destroyChart('donutMoU');
+  const aktif   = MOU.filter(m => m.status === 'Aktif').length;
+  const tamat   = MOU.filter(m => m.status === 'Tamat').length;
+  const proses  = MOU.filter(m => m.status === 'Dalam Proses').length;
+  charts['donutMoU'] = new Chart(document.getElementById('donutMoU'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Aktif', 'Tamat', 'Dalam Proses'],
+      datasets: [{ data: [aktif, tamat, proses], backgroundColor: ['#059669','#ef4444','#f59e0b'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 10 } } }
+    }
+  });
+
+  // Bar — Pelajar mengikut syarikat (2026 aktif)
+  destroyChart('barSyarikat');
+  const syarikatLI = {};
+  PELAJAR.filter(p => p.status === 'Sedang Berjalan').forEach(p => {
+    syarikatLI[p.syarikat] = (syarikatLI[p.syarikat] || 0) + 1;
+  });
+  const labels = Object.keys(syarikatLI);
+  const values = Object.values(syarikatLI);
+  const bgColors = ['#1e3a5f','#7c3aed','#059669','#d97706','#db2777','#0ea5e9','#dc2626'];
+  charts['barSyarikat'] = new Chart(document.getElementById('barSyarikat'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Bilangan Pelajar LI', data: values, backgroundColor: bgColors.slice(0, labels.length), borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f1f5f9' } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   TAB 2 — MoU TABLE
+═══════════════════════════════════════════ */
+function renderMouTable() {
+  const statusFilter = document.getElementById('filterMouStatus').value;
+  const sektorFilter = document.getElementById('filterMouSektor').value;
+
+  const sektorMap = { ICT: ['ICT'], Elektronik: ['Elektronik'], Automotif: ['Automotif'], Siber: ['Siber'], Lain: ['Latihan'] };
+  const filtered = MOU.filter(m => {
+    const matchStatus = statusFilter === 'Semua' || m.status === statusFilter;
+    const matchSektor = sektorFilter === 'Semua' || m.sektor === sektorFilter;
+    return matchStatus && matchSektor;
+  });
+
+  const tbody = document.getElementById('mouTable');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Tiada rekod ditemui / No records found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((m, i) => {
+    const badgeCls = m.status === 'Aktif' ? 'badge-aktif' : m.status === 'Tamat' ? 'badge-tamat' : 'badge-proses';
+    const statusLabel = m.status === 'Aktif' ? '✅ Aktif' : m.status === 'Tamat' ? '❌ Tamat' : '⏳ Dalam Proses';
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="font-size:11px;color:#64748b">${m.no}</td>
+      <td style="font-weight:600">${m.syarikat}</td>
+      <td>${m.sektor}</td>
+      <td>${m.tarikh}</td>
+      <td>${m.tamat}</td>
+      <td style="font-size:12px;color:#475569">${m.skop}</td>
+      <td><span class="badge ${badgeCls}">${statusLabel}</span></td>
+      <td style="font-size:12px">${m.penyelaras}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderSyarikatTable() {
+  const statusFilter = document.getElementById('filterMouStatus').value;
+  const filtered = SYARIKAT.filter(s => statusFilter === 'Semua' || s.statusMou === statusFilter);
+  const tbody = document.getElementById('syarikatTable');
+  tbody.innerHTML = filtered.map((s, i) => {
+    const badgeCls = s.statusMou === 'Aktif' ? 'badge-aktif' : s.statusMou === 'Tamat' ? 'badge-tamat' : 'badge-proses';
+    const statusLabel = s.statusMou === 'Aktif' ? '✅ Aktif' : s.statusMou === 'Tamat' ? '❌ Tamat' : '⏳ Proses';
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="font-weight:600">${s.nama}</td>
+      <td>${s.sektor}</td>
+      <td style="font-size:12px;color:#475569">${s.lokasi}</td>
+      <td style="font-size:12px">${s.tel}</td>
+      <td><span class="badge ${badgeCls}">${statusLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function resetMou() {
+  document.getElementById('filterMouStatus').value = 'Semua';
+  document.getElementById('filterMouSektor').value = 'Semua';
+  renderMouTable(); renderSyarikatTable();
+}
+
+/* ═══════════════════════════════════════════
+   TAB 3 — PELAJAR TABLE
+═══════════════════════════════════════════ */
+function renderPelajarTable() {
+  const programFilter = document.getElementById('filterPelajarProgram').value;
+  const statusFilter  = document.getElementById('filterPelajarStatus').value;
+
+  const filtered = PELAJAR.filter(p =>
+    (programFilter === 'Semua' || p.program === programFilter) &&
+    (statusFilter  === 'Semua' || p.status  === statusFilter)
+  );
+
+  // Update KPI mini
+  document.getElementById('kp-total').textContent    = filtered.length;
+  document.getElementById('kp-berjalan').textContent = filtered.filter(p => p.status === 'Sedang Berjalan').length;
+  document.getElementById('kp-selesai').textContent  = filtered.filter(p => p.status === 'Selesai').length;
+
+  const tbody = document.getElementById('pelajarTable');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="10">Tiada rekod ditemui / No records found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((p, i) => {
+    const badgeCls = p.status === 'Sedang Berjalan' ? 'badge-berjalan' : 'badge-selesai';
+    const statusLabel = p.status === 'Sedang Berjalan' ? '🟢 Sedang Berjalan' : '🔵 Selesai';
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="font-size:11px;color:#64748b">${p.id}</td>
+      <td style="font-weight:600;white-space:nowrap">${p.nama}</td>
+      <td><span class="badge badge-fyp">${p.program}</span></td>
+      <td style="text-align:center">${p.sem}</td>
+      <td>${p.syarikat}</td>
+      <td style="font-size:12px">${p.mula}</td>
+      <td style="font-size:12px">${p.tamat}</td>
+      <td><span class="badge ${badgeCls}">${statusLabel}</span></td>
+      <td style="font-size:12px">${p.penyelia}</td>
+    </tr>`;
+  }).join('');
+}
+
+function resetPelajar() {
+  document.getElementById('filterPelajarProgram').value = 'Semua';
+  document.getElementById('filterPelajarStatus').value  = 'Semua';
+  renderPelajarTable();
+}
+
+/* ═══════════════════════════════════════════
+   TAB 4 — PROJEK TABLE
+═══════════════════════════════════════════ */
+function renderProjekTable() {
+  const kategoriFilter = document.getElementById('filterProjekKategori').value;
+  const statusFilter   = document.getElementById('filterProjekStatus').value;
+
+  const filtered = PROJEK.filter(p =>
+    (kategoriFilter === 'Semua' || p.kategori === kategoriFilter) &&
+    (statusFilter   === 'Semua' || p.status   === statusFilter)
+  );
+
+  // Update KPI mini
+  document.getElementById('kproj-total').textContent   = filtered.length;
+  document.getElementById('kproj-aktif').textContent   = filtered.filter(p => p.status === 'Sedang Berjalan').length;
+  document.getElementById('kproj-selesai').textContent = filtered.filter(p => p.status === 'Selesai').length;
+
+  const tbody = document.getElementById('projekTable');
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Tiada rekod ditemui / No records found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map((p, i) => {
+    const badgeStatus = p.status === 'Sedang Berjalan' ? 'badge-berjalan' : 'badge-selesai';
+    const statusLabel = p.status === 'Sedang Berjalan' ? '🟢 Sedang Berjalan' : '🔵 Selesai';
+    const badgeKat = p.kategori === 'FYP/R&D' ? 'badge-rd' : p.kategori === 'Latihan' ? 'badge-latihan' : 'badge-kurikulum';
+    return `<tr>
+      <td>${i+1}</td>
+      <td style="font-weight:600">${p.nama}</td>
+      <td>${p.syarikat}</td>
+      <td style="font-size:12px">${p.pensyarah}</td>
+      <td style="text-align:center;font-weight:700;color:#1e3a5f">${p.pelajar}</td>
+      <td style="font-size:12px">${p.mula}</td>
+      <td><span class="badge ${badgeKat}">${p.kategori}</span></td>
+      <td><span class="badge ${badgeStatus}">${statusLabel}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function resetProjek() {
+  document.getElementById('filterProjekKategori').value = 'Semua';
+  document.getElementById('filterProjekStatus').value   = 'Semua';
+  renderProjekTable();
+}
+
+/* ═══════════════════════════════════════════
+   TAB 5 — TREND CHARTS
+═══════════════════════════════════════════ */
+function renderTrendCharts() {
+  const years  = KPI_TAHUNAN.map(k => k.tahun);
+  const mouArr = KPI_TAHUNAN.map(k => k.mouAktif);
+  const liArr  = KPI_TAHUNAN.map(k => k.pelajarLI);
+  const prjArr = KPI_TAHUNAN.map(k => k.projek);
+  const sijArr = KPI_TAHUNAN.map(k => k.sijil);
+  const cerArr = KPI_TAHUNAN.map(k => k.ceramah);
+
+  // Donut — Sektor
+  destroyChart('donutSektor');
+  const sektorCount = {};
+  SYARIKAT.forEach(s => { sektorCount[s.sektor] = (sektorCount[s.sektor] || 0) + 1; });
+  charts['donutSektor'] = new Chart(document.getElementById('donutSektor'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(sektorCount),
+      datasets: [{ data: Object.values(sektorCount), backgroundColor: ['#1e3a5f','#7c3aed','#d97706','#db2777','#059669'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 10 } } }
+    }
+  });
+
+  // Line — Trend KPI
+  destroyChart('lineKpi');
+  charts['lineKpi'] = new Chart(document.getElementById('lineKpi'), {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [
+        { label: 'MoU Aktif', data: mouArr, borderColor: '#1e3a5f', backgroundColor: 'rgba(30,58,95,0.08)', tension: 0.4, fill: true, pointRadius: 5 },
+        { label: 'Pelajar LI', data: liArr, borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.08)', tension: 0.4, fill: true, pointRadius: 5 },
+        { label: 'Projek', data: prjArr, borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.08)', tension: 0.4, fill: true, pointRadius: 5 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { grid: { color: '#f1f5f9' } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 10 } } }
+    }
+  });
+
+  // Grouped Bar — MoU & LI per year
+  destroyChart('barTahunan');
+  charts['barTahunan'] = new Chart(document.getElementById('barTahunan'), {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [
+        { label: 'MoU Aktif', data: mouArr, backgroundColor: '#1e3a5f', borderRadius: 4 },
+        { label: 'Pelajar LI', data: liArr, backgroundColor: '#059669', borderRadius: 4 },
+        { label: 'Ceramah', data: cerArr, backgroundColor: '#db2777', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } },
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 10 } } }
+    }
+  });
+
+  // Bar — Pensijilan
+  destroyChart('barSijil');
+  charts['barSijil'] = new Chart(document.getElementById('barSijil'), {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [{ label: 'Pensijilan Industri', data: sijArr, backgroundColor: '#7c3aed', borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: '#f1f5f9' } } },
+      plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ' ' + ctx.parsed.y + ' pensijilan' } }
+      }
+    }
+  });
+}
+
+/* ═══════════════════════════════════════════
+   INIT — render semua pada tab aktif pertama
+═══════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  renderKpiCharts();
+  // Pre-render pelajar & projek KPI counts
+  document.getElementById('kp-total').textContent    = PELAJAR.length;
+  document.getElementById('kp-berjalan').textContent = PELAJAR.filter(p => p.status === 'Sedang Berjalan').length;
+  document.getElementById('kp-selesai').textContent  = PELAJAR.filter(p => p.status === 'Selesai').length;
+  document.getElementById('kproj-total').textContent   = PROJEK.length;
+  document.getElementById('kproj-aktif').textContent   = PROJEK.filter(p => p.status === 'Sedang Berjalan').length;
+  document.getElementById('kproj-selesai').textContent = PROJEK.filter(p => p.status === 'Selesai').length;
+});
+</script>
+
+</body>
+</html>
